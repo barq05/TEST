@@ -144,8 +144,8 @@ render();
 $("q").addEventListener("input",e=>{term=e.target.value.trim();render()});
 (async()=>{
 const token=readToken();
-if(!token){
 $("auth").href=loginUrl;
+if(!token){
 $("queueCol").innerHTML=`<div class="empty">سجّل دخولك بحساب ديسكورد عشان تشوف الرصد</div>`;
 $("candCol").innerHTML="";
 return;
@@ -158,6 +158,7 @@ $("auth").textContent=`${data.me.name} (خروج)`;
 $("auth").href="#";
 $("auth").onclick=e=>{e.preventDefault();localStorage.removeItem(tokenKey);location.reload()};
 }catch(err){
+console.error("ask failed:",err);
 if(err===401){localStorage.removeItem(tokenKey);$("auth").href=loginUrl}
 $("queueCol").innerHTML=`<div class="empty">${err===401?"الجلسة انتهت أو مالكش صلاحية، سجّل دخولك تاني":"البوت مش بيرد، جرّب بعد شوية"}</div>`;
 }
