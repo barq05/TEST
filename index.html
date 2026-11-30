@@ -160,7 +160,7 @@ $("auth").onclick=e=>{e.preventDefault();localStorage.removeItem(tokenKey);locat
 }catch(err){
 console.error("ask failed:",err);
 if(err===401){localStorage.removeItem(tokenKey);$("auth").href=loginUrl}
-$("queueCol").innerHTML=`<div class="empty">${err===401?"الجلسة انتهت أو مالكش صلاحية، سجّل دخولك تاني":"البوت مش بيرد، جرّب بعد شوية"}</div>`;
+$("queueCol").innerHTML=`<div class="empty">${err===401?"الجلسة انتهت أو مالكش صلاحية، سجّل دخولك تاني":err===504?"البوت مش بيرد، تأكد إنه شغال":"البوت رجّع خطأ، شوف الكونسول بتاعه"}</div>`;
 }
 })();
 </script>
