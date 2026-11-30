@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رصد الترقيات</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070d17;--panel:#0d1624;--line:#1c2b40;--tx:#e8f0fa;--mut:#8da2bb;--cy:#22d3ee;--gold:#f5b83d;--gr:#34d399;--track:#16243a;--on:#04202a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef3f9;--panel:#fff;--line:#d3dde9;--tx:#0e1b2c;--mut:#566b84;--cy:#0891b2;--gold:#b7791f;--gr:#059669;--track:#e2eaf3;--on:#fff}}
+:root[data-theme="dark"]{--bg:#070d17;--panel:#0d1624}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--tx);font:400 15px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding:20px max(16px,3vw) 40px}
+header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:26px;font-weight:700}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+input{background:var(--panel);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 14px;min-width:240px;font:inherit}
+input:focus-visible,button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat b{font-size:24px;display:block}
+.stat span{color:var(--mut);font-size:13px}
+.cols{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;align-items:start}
+@media (max-width:820px){.cols{grid-template-columns:1fr}}
+.col{background:var(--panel);border:2px solid var(--cy);border-radius:16px;padding:14px;display:grid;gap:12px}
+.col.gold{border-color:var(--gold)}
+.col>h2{font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.col>h2 span{font-size:13px;color:var(--mut);font-weight:400}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.card.ok{border-color:var(--gr)}
+.card header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card header div{display:grid}
+.card small{color:var(--mut);font-size:12.5px}
+.pill{font-weight:700;padding:2px 12px;border-radius:99px;border:1px solid var(--gold);color:var(--gold)}
+.pill.g{border-color:var(--gr);color:var(--gr)}
+.m{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.m em{font-style:normal;color:var(--mut)}
+.m i{grid-column:1/-1;height:6px;border-radius:9px;background:linear-gradient(90deg,var(--cy) var(--p),var(--track) var(--p))}
+.m.full i{background:linear-gradient(90deg,var(--gr) 100%,var(--gr) 100%)}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--tx);padding:7px 14px}
+button.pri{background:var(--cy);color:var(--on);border-color:var(--cy);font-weight:700}
+button.big{width:100%;padding:11px;font-size:16px}
+button:disabled{opacity:.5;cursor:not-allowed}
+a#auth{color:var(--cy);text-decoration:none;border:1px solid var(--cy);border-radius:9px;padding:7px 14px}
+.av{width:38px;height:38px;border-radius:50%;margin-inline-end:10px}
+.empty{color:var(--mut);text-align:center;padding:18px 6px}
+.discord{margin-top:20px;background:#313338;border-radius:12px;padding:14px;color:#dbdee1;max-width:640px}
+.discord h3{font-size:14px;color:#949ba4;margin-bottom:8px}
+.msg{border-inline-start:4px solid var(--gr);background:#2b2d31;border-radius:6px;padding:8px 12px;margin-top:8px;font-size:14px}
+.msg b{display:block}
+.toast{position:fixed;inset-inline:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));margin:auto;width:max-content;max-width:90vw;background:var(--gr);color:#022c1f;padding:10px 20px;border-radius:99px;font-weight:700;opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>رصد الترقيات<small>مراجعة متطلبات الأعضاء واعتماد الترقيات دفعة واحدة</small></h1>
+<input id="q" type="search" placeholder="ابحث بالاسم أو الرقم" aria-label="بحث">
+<a id="auth" href="/auth/login">تسجيل الدخول بديسكورد</a>
+</header>
+<section class="stats" id="stats"></section>
+<main class="cols">
+<section class="col" id="queueCol"></section>
+<section class="col gold" id="candCol"></section>
+</main>
+<section class="discord"><h3>معاينة روم #الترقيات</h3><div id="log"><div class="empty">لسه مفيش ترقيات معتمدة</div></div></section>
+<div class="toast" id="toast" role="status"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { siteConfig } from "./site-config.js";
+const db=getFirestore(initializeApp(siteConfig.firebase));
+const tokenKey="discord_token";
+const loginUrl=`https://discord.com/oauth2/authorize?client_id=${siteConfig.clientId}&response_type=token&redirect_uri=${encodeURIComponent(siteConfig.redirectUri)}&scope=identify`;
+function readToken(){
+try{
+if(location.hash.includes("access_token")){
+const p=new URLSearchParams(location.hash.slice(1));
+localStorage.setItem(tokenKey,JSON.stringify({t:p.get("access_token"),exp:Date.now()+Number(p.get("expires_in"))*1000}));
+history.replaceState(null,"",location.pathname);
+}
+const s=JSON.parse(localStorage.getItem(tokenKey));
+return s&&s.exp>Date.now()?s.t:null;
+}catch{return null}
+}
+async function ask(type,ids=[]){
+const token=readToken();
+if(!token)throw 401;
+const ref=await addDoc(collection(db,"requests"),{type,token,ids,at:Date.now()});
+return new Promise((resolve,reject)=>{
+const timer=setTimeout(()=>{off();reject(504)},20000);
+const off=onSnapshot(doc(db,"responses",ref.id),s=>{
+if(!s.exists())return;
+clearTimeout(timer);off();
+const r=s.data();
+if(r.ok)resolve(r.data);else reject(r.error==="unauthorized"?401:500);
+});
+});
+}
+const L={days:"مدة الترقية",attendance:"الحضور",hours:"وقت العمل",ops:"العمليات"};
+let data={ready:[],close:[],below:0},queue=new Set(),log=[],term="";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bars=m=>m.metrics.map(x=>`<div class="m ${x.have>=x.need?"full":""}"><span>${L[x.key]}</span><em>${x.have} من ${x.need}</em><i style="--p:${Math.min(x.have/x.need,1)*100}%"></i></div>`).join("");
+const lacking=m=>L[m.metrics.find(x=>x.have<x.need).key];
+const card=(m,btn)=>`<article class="card ${m.ready?"ok":""}"><header><span style="display:flex;align-items:center"><img class="av" src="${esc(m.avatar)}" alt=""><div><b>${esc(m.name)}</b><small>${esc(m.rank)} إلى ${esc(m.next)}</small></div></span><span class="pill ${m.ready?"g":""}">${m.percent}%</span></header>${bars(m)}${btn}</article>`;
+const hit=m=>!term||m.name.includes(term)||m.id.includes(term);
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200)}
+function render(){
+const qm=data.ready.filter(m=>queue.has(m.id));
+const cands=[...data.ready,...data.close].filter(m=>!queue.has(m.id)&&hit(m));
+const total=data.ready.length+data.close.length+data.below;
+$("stats").innerHTML=[[total,"إجمالي المرصودين"],[data.ready.length,"جاهزين للترقية"],[data.close.length,"قريبين (80% فأكثر)"],[data.below,"تحت 80%"]].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
+$("queueCol").innerHTML=`<h2>قائمة الاعتماد<span>${qm.length} عضو</span></h2>`+(qm.length?qm.map(m=>card(m,`<button data-act="rm" data-id="${esc(m.id)}">إزالة من الترقية</button>`)).join(""):`<div class="empty">أضف الأعضاء الجاهزين من قائمة المرشحين</div>`)+`<button class="pri big" data-act="ok" ${qm.length?"":"disabled"}>اعتماد الترقية (${qm.length})</button>`;
+$("candCol").innerHTML=`<h2>المرشحون<span>${cands.length} عضو</span></h2>`+(cands.length?cands.map(m=>card(m,m.ready?`<button class="pri" data-act="add" data-id="${esc(m.id)}">إضافة للاعتماد</button>`:`<button disabled>ناقص: ${lacking(m)}</button>`)).join(""):`<div class="empty">مفيش مرشحين مطابقين</div>`);
+$("log").innerHTML=log.length?log.map(e=>`<div class="msg"><b>ترقية جديدة</b>تمت ترقية ${esc(e.name)} من ${esc(e.rank)} إلى ${esc(e.next)}<br><small>${e.t}</small></div>`).join(""):`<div class="empty">لسه مفيش ترقيات معتمدة</div>`;
+}
+async function refresh(){
+data=await ask("list");
+queue=new Set([...queue].filter(id=>data.ready.some(m=>m.id===id)));
+render();
+}
+document.addEventListener("click",async e=>{
+const b=e.target.closest("button[data-act]");if(!b)return;
+const a=b.dataset.act,id=b.dataset.id;
+if(a==="add")queue.add(id);
+if(a==="rm")queue.delete(id);
+if(a==="ok"&&queue.size){
+b.disabled=true;
+try{
+const r=await ask("approve",[...queue]);
+const t=new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
+r.promoted.forEach(p=>log.unshift({...p,t}));
+toast(`تم اعتماد ${r.promoted.length} ترقية`);
+queue.clear();
+await refresh();
+}catch{toast("فشل الاعتماد، جرّب تاني");render()}
+return;
+}
+render();
+});
+$("q").addEventListener("input",e=>{term=e.target.value.trim();render()});
+(async()=>{
+const token=readToken();
+if(!token){
+$("auth").href=loginUrl;
+$("queueCol").innerHTML=`<div class="empty">سجّل دخولك بحساب ديسكورد عشان تشوف الرصد</div>`;
+$("candCol").innerHTML="";
+return;
+}
+$("queueCol").innerHTML=`<div class="empty">جاري التحميل</div>`;
+$("candCol").innerHTML="";
+try{
+await refresh();
+$("auth").textContent=`${data.me.name} (خروج)`;
+$("auth").href="#";
+$("auth").onclick=e=>{e.preventDefault();localStorage.removeItem(tokenKey);location.reload()};
+}catch(err){
+if(err===401){localStorage.removeItem(tokenKey);$("auth").href=loginUrl}
+$("queueCol").innerHTML=`<div class="empty">${err===401?"الجلسة انتهت أو مالكش صلاحية، سجّل دخولك تاني":"البوت مش بيرد، جرّب بعد شوية"}</div>`;
+}
+})();
+</script>
+</body>
+</html>
